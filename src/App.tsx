@@ -88,6 +88,7 @@ export function App() {
   const [flipped, setFlipped] = useState(false);
   const [leftTab, setLeftTab] = useState<'tree' | 'library' | 'gm'>('tree');
   const [rightTab, setRightTab] = useState<'engine' | 'masters' | 'review'>('masters');
+  const [mobilePane, setMobilePane] = useState<'right' | 'left'>('right');
 
   // Studies state
   const [studies, setStudies] = useState<StudyRecord[]>([]);
@@ -607,7 +608,10 @@ export function App() {
         <div className="brand-group">
           <div className="brand-seal">弈</div>
           <div>
-            <div className="brand-title">弈境 · 象棋打谱研究台</div>
+            <div className="brand-title">
+              <span className="desktop-only">弈境 · 象棋打谱研究台</span>
+              <span className="mobile-only">弈境</span>
+            </div>
           </div>
           <div className="study-meta-pill" title={`${study.title} · ${study.event}`}>
             <BookOpen size={12} />
@@ -629,23 +633,34 @@ export function App() {
               }`}
             />
             <span>
-              {engineSnap.status === 'downloading'
-                ? `引擎加载 ${engineSnap.progress}%`
-                : engineSnap.depth > 0
-                ? `NNUE D${engineSnap.depth} · ${Math.round(engineSnap.nps / 1000)}k n/s`
-                : engineSnap.status === 'ready'
-                ? `NNUE 引擎就绪`
-                : engineSnap.statusText.slice(0, 18)}
+              <span className="desktop-only">
+                {engineSnap.status === 'downloading'
+                  ? `引擎加载 ${engineSnap.progress}%`
+                  : engineSnap.depth > 0
+                  ? `NNUE D${engineSnap.depth} · ${Math.round(engineSnap.nps / 1000)}k n/s`
+                  : engineSnap.status === 'ready'
+                  ? `NNUE 引擎就绪`
+                  : engineSnap.statusText.slice(0, 18)}
+              </span>
+              <span className="mobile-only">
+                {engineSnap.status === 'downloading'
+                  ? `${engineSnap.progress}%`
+                  : engineSnap.depth > 0
+                  ? `D${engineSnap.depth}`
+                  : engineSnap.status === 'ready'
+                  ? `就绪`
+                  : `…`}
+              </span>
             </span>
           </div>
 
-          <button className="btn" onClick={handleNewStudy}>
+          <button className="btn desktop-only" onClick={handleNewStudy}>
             <Plus size={14} /> 新建
           </button>
           <button className="btn" onClick={() => setImportModal('study')}>
-            <Upload size={14} /> 导入棋谱
+            <Upload size={14} /> <span className="desktop-only">导入棋谱</span><span className="mobile-only">导入</span>
           </button>
-          <button className="btn" onClick={handleExportPgn}>
+          <button className="btn desktop-only" onClick={handleExportPgn}>
             <Download size={14} /> 导出PGN
           </button>
           <button
@@ -653,7 +668,12 @@ export function App() {
             onClick={runFullReview}
           >
             <Sparkles size={14} />
-            {reviewing ? `停止复盘 (${reviewProgress.done}/${reviewProgress.total})` : '整盘复盘'}
+            <span className="desktop-only">
+              {reviewing ? `停止复盘 (${reviewProgress.done}/${reviewProgress.total})` : '整盘复盘'}
+            </span>
+            <span className="mobile-only">
+              {reviewing ? `${reviewProgress.done}/${reviewProgress.total}` : '复盘'}
+            </span>
           </button>
           <button
             className="btn btn-icon"
@@ -665,10 +685,26 @@ export function App() {
         </div>
       </header>
 
-      {/* Main 3-Column Workspace */}
+      {/* Main 3-Column Workspace (Desktop) / Stacked App Layout (Mobile) */}
       <main className="workspace">
+        {/* Mobile Panel Switcher */}
+        <div className="mobile-only mobile-panel-switch">
+          <button
+            className={`btn ${mobilePane === 'right' ? 'active' : ''}`}
+            onClick={() => setMobilePane('right')}
+          >
+            大师库 · AI引擎 · 复盘
+          </button>
+          <button
+            className={`btn ${mobilePane === 'left' ? 'active' : ''}`}
+            onClick={() => setMobilePane('left')}
+          >
+            变着树 · 谱库 · 特大专集
+          </button>
+        </div>
+
         {/* LEFT COLUMN: Variation Tree & Personal Library */}
-        <section className="panel">
+        <section className={`panel panel-left ${mobilePane !== 'left' ? 'panel-hidden-mobile' : ''}`}>
           <div className="panel-tabs">
             <button
               className={`tab-btn ${leftTab === 'tree' ? 'active' : ''}`}
@@ -893,6 +929,14 @@ export function App() {
 
         {/* CENTER STAGE: Eval Gauge + Board + Transport */}
         <section className="center-stage">
+          {/* Mobile horizontal eval bar */}
+          <div className="mobile-eval-bar" title={`局面评分：${formatScore(displayCp, displayMate)}`}>
+            <div className="mobile-eval-red" style={{ width: `${redPct}%` }} />
+            <div className="mobile-eval-text">
+              {formatScore(displayCp, displayMate)} · {redPct >= 50 ? '红方占优' : '黑方占优'}
+            </div>
+          </div>
+
           <div className="board-row">
             <div className="eval-gauge" title={`局面评分：${formatScore(displayCp, displayMate)}`}>
               <div className="eval-gauge-black" style={{ height: `${100 - redPct}%` }} />
@@ -963,8 +1007,8 @@ export function App() {
           </div>
         </section>
 
-        {/* RIGHT COLUMN: Pikafish Engine + Cloud + 40,041+ Master Explorer + Review/Notes */}
-        <section className="panel">
+        {/* RIGHT COLUMN: Pikafish Engine + Cloud + 41,516+ Master Explorer + Review/Notes */}
+        <section className={`panel panel-right ${mobilePane !== 'right' ? 'panel-hidden-mobile' : ''}`}>
           <div className="panel-tabs">
             <button
               className={`tab-btn ${rightTab === 'masters' ? 'active' : ''}`}
