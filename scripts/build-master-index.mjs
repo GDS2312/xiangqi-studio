@@ -16,109 +16,150 @@ const MAX_INDEX_PLY = 24;
 const MAX_GAMES_PER_POS = 100;
 const GAME_CHUNK_SIZE = 1000;
 
-// Top Chinese Xiangqi Grandmasters & National Champions (lowercase normalized pinyin -> Chinese name)
+// Top Chinese Xiangqi Grandmasters & National Champions
 const TOP_GM_SET = new Set([
   '王天一', '郑惟桐', '许银川', '吕钦', '胡荣华', '赵国荣', '柳大华', '赵鑫鑫',
   '蒋川', '洪智', '汪洋', '谢靖', '孙勇征', '徐超', '孟辰', '曹岩磊', '申鹏',
   '王跃飞', '陶汉明', '于幼华', '徐天红', '李来群', '王斌', '张强', '万春林',
   '卜凤波', '刘殿中', '唐丹', '王琳娜', '郝继超', '陆伟韬', '程鸣', '黄竹风',
+  '王嘉良', '吴贵临', '胡明', '金海英', '伍霞', '陈丽淳', '赵冠芳', '尤颖钦',
+  '李锦欢', '赵汝权',
 ]);
 
+const PINYIN_ENTRIES = {
+  'wang tianyi': '王天一',
+  'zheng weitong': '郑惟桐',
+  'xu yinchuan': '许银川',
+  'lv qin': '吕钦',
+  'lu qin': '吕钦',
+  'hu ronghua': '胡荣华',
+  'zhao guorong': '赵国荣',
+  'liu dahua': '柳大华',
+  'xu tianhong': '徐天红',
+  'tao hanming': '陶汉明',
+  'yu youhua': '于幼华',
+  'hong zhi': '洪智',
+  'jiang chuan': '蒋川',
+  'sun yongzheng': '孙勇征',
+  'wang bin': '王斌',
+  'li laiqun': '李来群',
+  'bu fengbo': '卜凤波',
+  'liu dianzhong': '刘殿中',
+  'zhang qiang': '张强',
+  'wan chunlin': '万春林',
+  'zhao xinxin': '赵鑫鑫',
+  'jin bo': '金波',
+  'wang yang': '汪洋',
+  'zhuang yuting': '庄玉庭',
+  'nei tiewen': '聂铁文',
+  'nie tiewen': '聂铁文',
+  'ke yongqing': '柯永青',
+  'xie jing': '谢靖',
+  'yan wenqing': '阎文清',
+  'huang hailin': '黄海林',
+  'zhang shenhong': '张申宏',
+  'zheng yihong': '郑一泓',
+  'li hongjia': '李鸿嘉',
+  'xu chao': '徐超',
+  'wang linna': '王琳娜',
+  'chiu yu kuen': '赵汝权',
+  'zhang xiaoping': '张晓平',
+  'li xuesong': '李雪松',
+  'li dezhi': '黎德志',
+  'xie kui': '谢岿',
+  'chen fujie': '陈富杰',
+  'lin hongmin': '林宏敏',
+  'shen peng': '申鹏',
+  'wang yuefei': '王跃飞',
+  'li zhiping': '李智屏',
+  'zhang guofeng': '张国凤',
+  'shang wei': '尚威',
+  'huang shiqing': '黄仕清',
+  'zhang jiang': '张江',
+  'yang deqi': '杨德琪',
+  'song guoqiang': '宋国强',
+  'jin yuyan': '金玉燕',
+  'ge weipu': '葛维蒲',
+  'li aidong': '李艾东',
+  'chen hanfeng': '陈寒峰',
+  'pan zhenbo': '潘振波',
+  'miao liming': '苗利明',
+  'fu guangming': '傅光明',
+  'jing xueyi': '景学义',
+  'wu kuilin': '吴贵临',
+  'chen xiaokun': '陈孝堃',
+  'liao erping': '廖二平',
+  'meng chen': '孟辰',
+  'cao yanlei': '曹岩磊',
+  'tang dan': '唐丹',
+  'chen xinglin': '陈幸琳',
+  'dang fei': '党斐',
+  'hao jichao': '郝继超',
+  'lu weitao': '陆伟韬',
+  'cui ge': '崔革',
+  'zhong shaohong': '钟少鸿',
+  'zhao jincheng': '赵金成',
+  'huang zhufeng': '黄竹风',
+  'cheng ming': '程鸣',
+  'wu junqiang': '武俊强',
+  'zhang xuechao': '张学潮',
+  'wei qiang': '蔚强',
+  'su shaofeng': '宿少峰',
+  'sun haoyu': '孙浩宇',
+  'li shaogeng': '李少庚',
+  'liu zongze': '刘宗泽',
+  'zhao wei': '赵玮',
+  'xie zhuoran': '谢卓燃',
+  'chen liuchun': '陈柳刚',
+  'wang yubo': '王禹博',
+  'meng fanrui': '孟繁睿',
+  'wang jialiang': '王嘉良',
+  'hu ming': '胡明',
+  'chen lichun': '陈丽淳',
+  'lei kam fun': '李锦欢',
+  'cai yi': '才溢',
+  'xie yejian': '谢业枧',
+  'zong yongsheng': '宗永生',
+  'jin haiying': '金海英',
+  'wu xia': '伍霞',
+  'zhao guanfang': '赵冠芳',
+  'you yingqin': '尤颖钦',
+  'dong xubin': '董旭彬',
+  'jiang zhiliang': '蒋志梁',
+  'cui yan': '崔岩',
+  'jiang quansheng': '蒋全胜',
+  'li qun': '李群',
+  'xu wenxue': '徐文学',
+  'li jiahua': '李家华',
+  'wang xiaohua': '王晓华',
+};
+
 const PINYIN_TO_ZH = new Map(
-  Object.entries({
-    'wang tianyi': '王天一',
-    'zheng weitong': '郑惟桐',
-    'xu yinchuan': '许银川',
-    'lv qin': '吕钦',
-    'lu qin': '吕钦',
-    'hu ronghua': '胡荣华',
-    'zhao guorong': '赵国荣',
-    'liu dahua': '柳大华',
-    'xu tianhong': '徐天红',
-    'tao hanming': '陶汉明',
-    'yu youhua': '于幼华',
-    'hong zhi': '洪智',
-    'jiang chuan': '蒋川',
-    'sun yongzheng': '孙勇征',
-    'wang bin': '王斌',
-    'li laiqun': '李来群',
-    'bu fengbo': '卜凤波',
-    'liu dianzhong': '刘殿中',
-    'zhang qiang': '张强',
-    'wan chunlin': '万春林',
-    'zhao xinxin': '赵鑫鑫',
-    'jin bo': '金波',
-    'wang yang': '汪洋',
-    'zhuang yuting': '庄玉庭',
-    'nei tiewen': '聂铁文',
-    'nie tiewen': '聂铁文',
-    'ke yongqing': '柯永青',
-    'xie jing': '谢靖',
-    'yan wenqing': '阎文清',
-    'huang hailin': '黄海林',
-    'zhang shenhong': '张申宏',
-    'zheng yihong': '郑一泓',
-    'li hongjia': '李鸿嘉',
-    'xu chao': '徐超',
-    'wang linna': '王琳娜',
-    'chiu yu kuen': '赵汝权',
-    'zhang xiaoping': '张晓平',
-    'li xuesong': '李雪松',
-    'li dezhi': '黎德志',
-    'xie kui': '谢岿',
-    'chen fujie': '陈富杰',
-    'lin hongmin': '林宏敏',
-    'shen peng': '申鹏',
-    'wang yuefei': '王跃飞',
-    'li zhiping': '李智屏',
-    'zhang guofeng': '张国凤',
-    'shang wei': '尚威',
-    'huang shiqing': '黄仕清',
-    'zhang jiang': '张江',
-    'yang deqi': '杨德琪',
-    'song guoqiang': '宋国强',
-    'jin yuyan': '金玉燕',
-    'ge weipu': '葛维蒲',
-    'li aidong': '李艾东',
-    'chen hanfeng': '陈寒峰',
-    'pan zhenbo': '潘振波',
-    'miao liming': '苗利明',
-    'fu guangming': '傅光明',
-    'jing xueyi': '景学义',
-    'wu kuilin': '吴贵临',
-    'chen xiaokun': '陈孝堃',
-    'liao erping': '廖二平',
-    'meng chen': '孟辰',
-    'cao yanlei': '曹岩磊',
-    'tang dan': '唐丹',
-    'chen xinglin': '陈幸琳',
-    'dang fei': '党斐',
-    'hao jichao': '郝继超',
-    'lu weitao': '陆伟韬',
-    'cui ge': '崔革',
-    'zhong shaohong': '钟少鸿',
-    'zhao jincheng': '赵金成',
-    'huang zhufeng': '黄竹风',
-    'cheng ming': '程鸣',
-    'wu junqiang': '武俊强',
-    'zhang xuechao': '张学潮',
-    'wei qiang': '蔚强',
-    'su shaofeng': '宿少峰',
-    'sun haoyu': '孙浩宇',
-    'li shaogeng': '李少庚',
-    'liu zongze': '刘宗泽',
-    'zhao wei': '赵玮',
-    'xie zhuoran': '谢卓燃',
-    'chen liuchun': '陈柳刚',
-    'wang yubo': '王禹博',
-    'meng fanrui': '孟繁睿',
-  })
+  Object.entries(PINYIN_ENTRIES).map(([k, v]) => [k.replace(/[^a-z\u4e00-\u9fff]/g, ''), v])
 );
+const KNOWN_MASTERS_ZH = new Set(PINYIN_TO_ZH.values());
 
 function localizePlayer(rawName) {
   if (!rawName) return '未知棋手';
-  const norm = rawName.trim().toLowerCase().replace(/\s+/g, ' ');
-  return PINYIN_TO_ZH.get(norm) || rawName.trim();
+  const trimmed = rawName.trim();
+  const compact = trimmed.toLowerCase().replace(/[^a-z\u4e00-\u9fff]/g, '');
+  return PINYIN_TO_ZH.get(compact) || trimmed;
+}
+
+const NOISE_EVENT_RE = /openning study|opening study|playok|tiantian|天天象棋|qq\s*game|online|internet|club\s*match|engine|pikafish|stockfish|cyclone|test\b|\bna$/i;
+const PREMIER_EVENT_RE = /全国象棋个人锦标赛|全国象棋团体锦标赛|全国象棋甲级联赛|五羊杯|碧桂园杯|杨官璘杯|世界象棋锦标赛|亚洲象棋锦标赛|银荔杯|韩信杯|嘉峰杯|中立杯|全国象棋大师赛/;
+
+function isVerifiedMasterGame(g) {
+  if (!g.r || !g.b || g.r === 'NA' || g.b === 'NA' || g.r === '未知红方' || g.b === '未知黑方') return false;
+  if (NOISE_EVENT_RE.test(g.e) || NOISE_EVENT_RE.test(g.r) || NOISE_EVENT_RE.test(g.b)) return false;
+  if (g.m.length < 16) return false;
+  const rKnown = KNOWN_MASTERS_ZH.has(g.r);
+  const bKnown = KNOWN_MASTERS_ZH.has(g.b);
+  // 严格只收录：至少一方为中国象棋特级大师/知名大师的正式对局（或双方均为大师）
+  if (rKnown && bKnown) return true;
+  if ((rKnown || bKnown) && PREMIER_EVENT_RE.test(g.e)) return true;
+  if (TOP_GM_SET.has(g.r) || TOP_GM_SET.has(g.b)) return true;
+  return false;
 }
 
 function localizeEvent(rawEvent) {
@@ -360,13 +401,24 @@ function main() {
     sources.add(label);
     const parsed = parsePgnFile(file, label);
     for (const g of parsed) {
+      if (!isVerifiedMasterGame(g)) continue;
       if (!seenSigs.has(g.sig)) {
         seenSigs.add(g.sig);
         existingGames.push(g);
         added++;
       }
     }
-    console.log(`解析 ${path.basename(file)}：${parsed.length} 局（去重后新增 ${added} 局）`);
+    console.log(`解析 ${path.basename(file)}：${parsed.length} 局（严格过滤非大师/网络杂局并去重后保留 ${added} 局真实大师对局）`);
+  }
+
+  // Filter any legacy cached entries too
+  existingGames = existingGames.filter(isVerifiedMasterGame);
+
+  // Clean old chunk files so stale chunks never linger
+  if (fs.existsSync(GAME_DIR)) {
+    for (const f of fs.readdirSync(GAME_DIR)) {
+      if (f.startsWith('chunk-') && f.endsWith('.json')) fs.unlinkSync(path.join(GAME_DIR, f));
+    }
   }
 
   // Sort ALL games by Grandmaster tier + latest year DESC so top GMs always appear first!
